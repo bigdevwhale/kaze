@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/kaze_sky"/>
+    <foreground android:drawable="@drawable/kaze_foreground"/>
+    <monochrome android:drawable="@drawable/kaze_monochrome"/>
+</adaptive-icon>
