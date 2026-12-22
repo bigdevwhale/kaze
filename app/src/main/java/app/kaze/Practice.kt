@@ -77,6 +77,7 @@ fun ColumnScope.Details(s:Store) {
             if(r.step!=0.0) RhythmChart(r)
         }
         MixButton(r,mix){s.setMix(r,it)}
+        BuzzToggle(s)
         if(personal && r.mode!=Mode.HOF) Action("Изменить практику",Mark.Tune,primary=false) { s.edit(r) }
         if(!needsSetup && (personal || r.mode!=Mode.HOF)) Action("Создать копию",Mark.Copy,primary=false) { s.edit(r,true) }
         Label(if(!r.needsWarning()) "Дышите без усилия. Прервитесь при дискомфорте." else if(r.mode==Mode.BREATH) "Дышите без усилия. Прервитесь при дискомфорте. Задержку можно пропустить в любой момент."
@@ -93,6 +94,23 @@ fun ColumnScope.Details(s:Store) {
     }
     if(s.warning) BeforeStart({s.warning=false;s.resumeRequested=false}) {
         s.begin(r,s.bookmark?.takeIf{it.practice==r && s.resumeRequested})
+    }
+}
+
+/** Told apart with the eyes closed (#1): one long buzz to inhale, two short ones to exhale, one short to hold or rest. */
+internal fun buzzTimings(phase:Int)=when(phase) { 0 -> longArrayOf(0,220); 2 -> longArrayOf(0,70,110,70); else -> longArrayOf(0,70) }
+private fun buzzFor(phase:Int)=VibrationEffect.createWaveform(buzzTimings(phase),-1)
+
+/** The phase buzz, switched right at the practice; turning it on plays the inhale. */
+@Composable
+private fun BuzzToggle(s:Store) {
+    val vibrator=LocalContext.current.getSystemService(android.os.Vibrator::class.java)
+    Column(Modifier.fillMaxWidth().clip(cardShape).background(panel).padding(start=14.dp,end=14.dp,bottom=10.dp)) {
+        Toggle("Вибрация при смене фаз",s.haptic) {
+            s.haptic=it;s.persist()
+            if(it) vibrator?.vibrate(buzzFor(0))
+        }
+        Label("Чтобы заниматься с закрытыми глазами: на вдох – одна длинная, на выдох – две короткие, на задержку – одна короткая.",muted,13)
     }
 }
 
@@ -122,7 +140,7 @@ private class Chimes(context: Context) {
     }
     fun phase(p:Int, sound:Boolean, buzz:Boolean) {
         if(sound) play(when(p){ 0 -> 0; 2 -> 2; else -> 1 })
-        if(buzz) vibrator?.vibrate(VibrationEffect.createOneShot(if(p==0) 100 else 55,VibrationEffect.DEFAULT_AMPLITUDE))
+        if(buzz) vibrator?.vibrate(buzzFor(p))
     }
     fun tick() = play(3)
     fun release() { tones.forEach { it?.release() } }
@@ -249,10 +267,12 @@ fun Session(s:Store) {
           Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to dark,.22f to dark.copy(shade),
               .55f to dark.copy(shade),.8f to dark.copy(shade),1f to dark)))
           Box(Modifier.sizeIn(maxWidth=465.dp,maxHeight=465.dp).aspectRatio(1f),contentAlignment=Alignment.Center) {
-            MovingArt(style,{current.phase},{
-                val frameTime=time
-                val part=if(current.ms<=0) 0f else (frameTime.toFloat()/current.ms).coerceIn(0f,1f)
-                current.from+part*(current.to-current.from)
+            // Read the phase together with its time: on the first frame of a phase [current] is still the last one,
+            // and its zero time drew a full-size figure at the end of an exhale (#2).
+            MovingArt(style,{plan[index].phase},{
+                val now=plan[index]
+                val part=if(now.ms<=0) 0f else (time.toFloat()/now.ms).coerceIn(0f,1f)
+                now.from+part*(now.to-now.from)
             },timedBreath || (r.guidedHof && !rest),Modifier.fillMaxSize()){s.elapsed*.012f}
           }
           FirstTip(when { r.manual->Tip.MANUAL_SESSION; r.guidedHof->Tip.HOF_SESSION; r.table->Tip.TABLE_SESSION; else->Tip.SESSION },

@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.5.3] - 2026-12-22
+
+### Added
+- **Practise with your eyes closed (#1):** the phase vibration can be switched on right at the practice, and the phases feel different: one long buzz to inhale, two short ones to exhale, one short to hold or rest.
+
+### Fixed
+- **The figure no longer flashes between phases (#2):** for one frame it jumped to full size at the end of an exhale, and shrank at the end of an inhale.
+
+<!-- tg
+Можно заниматься с закрытыми глазами: на странице практики включается вибрация при смене фаз. Вдох – одна длинная, выдох – две короткие, задержка – одна короткая
+Рисунок больше не мелькает на стыке выдоха и вдоха
+-->
+
 ## [0.5.0] - 2026-12-21
 
 First public release.

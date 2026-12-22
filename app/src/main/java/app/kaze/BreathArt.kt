@@ -544,7 +544,8 @@ fun MovingArt(style:AnimationStyle,phase:()->Int,fraction:()->Float,timed:Boolea
     Canvas(modifier.graphicsLayer()) {
         val progress=fraction()
         val drift=rotation()
-        val g=if(timed) breathScale(phase(),progress) else .91f
+        val step=phase()
+        val g=if(timed && step!=4) breathScale(step,progress) else .91f
         val radius=size.minDimension*.434f*g
         if(radius<=0f) return@Canvas
         val (a,b)=palettes[style.palette]
